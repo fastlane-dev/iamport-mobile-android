@@ -1,5 +1,6 @@
 package com.iamport.sdk.domain.core
 
+import android.app.Activity
 import android.app.Application
 import android.net.Uri
 import android.util.Log
@@ -273,9 +274,21 @@ object Iamport {
                     sdk.close()
                 } finally {
                     iamportSdk = null
+                    // Across a configuration change the recreated host receives the pending result,
+                    // so keep the callbacks there, as the host's ViewModels are kept.
+                    if (!owner.isChangingConfigurations()) {
+                        impCallbackFunction = null
+                        approveCallback = null
+                    }
                 }
             }
         })
+    }
+
+    private fun LifecycleOwner.isChangingConfigurations(): Boolean = when (this) {
+        is Activity -> isChangingConfigurations
+        is Fragment -> activity?.isChangingConfigurations == true
+        else -> false
     }
 
     /**
